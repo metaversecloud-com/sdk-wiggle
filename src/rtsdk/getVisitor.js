@@ -1,4 +1,4 @@
-import { errorHandler } from "../utils/errorHandler.js";
+import { errorHandler, isSessionExpired } from "../utils/errorHandler.js";
 import { Visitor } from "./topiaInit.js";
 
 export const getVisitor = async (credentials) => {
@@ -20,7 +20,12 @@ export const getVisitor = async (credentials) => {
     return { success: true, visitor, isInZone };
   } catch (error) {
     const message = "Error getting visitor";
-    errorHandler({ credentials, error, functionName: "getVisitor", message });
+    // A stale session is the player's state, not a server failure: one info line without the word error.
+    if (isSessionExpired(error))
+      console.info(
+        JSON.stringify({ level: "info", event: "rejected", functionName: "getVisitor", reason: "session expired" }),
+      );
+    else errorHandler({ credentials, error, functionName: "getVisitor", message });
     return { message, success: false };
   }
 };
