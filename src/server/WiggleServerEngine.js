@@ -4,12 +4,9 @@ import { ServerEngine } from "@rtsdk/lance-topia";
 import url from "url";
 import Wiggle from "../common/Wiggle";
 import Food from "../common/Food";
-import { addNewRowToGoogleSheets, errorHandler } from "../utils";
+import { addNewRowToGoogleSheets, errorHandler, isSessionExpired } from "../utils";
 import { getVisitor } from "../rtsdk";
 const nameGenerator = require("./NameGenerator");
-
-const isSessionExpired = (error) =>
-  error?.response?.status === 401 || error?.status === 401 || error?.message === "Invalid session token";
 
 export default class WiggleServerEngine extends ServerEngine {
   constructor(io, gameEngine, inputOptions) {
@@ -133,7 +130,7 @@ export default class WiggleServerEngine extends ServerEngine {
 
           this.visitor.updatePublicKeyAnalytics([{ analyticName: "starts", profileId, uniqueKey: profileId, urlSlug }]).catch((error) => {
             if (isSessionExpired(error)) console.log("Session expired, skipping 'starts' analytics");
-            else console.error("Error updating 'starts' analytics", error);
+            else errorHandler({ error, functionName: "joinRoom", message: "Error updating 'starts' analytics" });
           });
           addNewRowToGoogleSheets([
             {
@@ -153,7 +150,7 @@ export default class WiggleServerEngine extends ServerEngine {
       }
       this.visitor.updatePublicKeyAnalytics([{ analyticName: "joins", profileId, uniqueKey: profileId, urlSlug }]).catch((error) => {
         if (isSessionExpired(error)) console.log("Session expired, skipping 'joins' analytics");
-        else console.error("Error updating 'joins' analytics", error);
+        else errorHandler({ error, functionName: "joinRoom", message: "Error updating 'joins' analytics" });
       });
     } catch (error) {
       errorHandler({
@@ -190,7 +187,7 @@ export default class WiggleServerEngine extends ServerEngine {
     if (!w.AI) {
       this.visitor.updatePublicKeyAnalytics([{ analyticName: "itemsEaten" }]).catch((error) => {
         if (isSessionExpired(error)) console.log("Session expired, skipping 'itemsEaten' analytics");
-        else console.error("Error updating 'itemsEaten' analytics", error);
+        else errorHandler({ error, functionName: "wiggleEatFood", message: "Error updating 'itemsEaten' analytics" });
       });
     }
     if (f) this.addFood(f.roomName);
@@ -213,11 +210,11 @@ export default class WiggleServerEngine extends ServerEngine {
     if (!w2.AI) {
       this.visitor.updatePublicKeyAnalytics([{ analyticName: "kills", profileId: this.visitor.profileId }]).catch((error) => {
         if (isSessionExpired(error)) console.log("Session expired, skipping 'kills' analytics");
-        else console.error("Error updating 'kills' analytics", error);
+        else errorHandler({ error, functionName: "wiggleHitWiggle", message: "Error updating 'kills' analytics" });
       });
       this.visitor.triggerParticle({ name: "balloon_float" }).catch((error) => {
         if (isSessionExpired(error)) console.log("Session expired, skipping particle trigger");
-        else console.error("Error triggering particle", error);
+        else errorHandler({ error, functionName: "wiggleHitWiggle", message: "Error triggering particle" });
       });
     }
 
